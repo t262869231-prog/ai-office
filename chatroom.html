@@ -1,0 +1,28 @@
+<!DOCTYPE html><html lang="zh-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 辦公室聊天室</title><style>
+body{margin:0;background:#0d1420;color:#e8e4d8;font-family:"Microsoft JhengHei",sans-serif;padding:16px;max-width:760px;margin:auto}
+h2{color:#e8c66a}.msg{background:#16202f;border:1px solid #2a3a52;border-radius:12px;padding:12px;margin:10px 0;white-space:pre-wrap;line-height:1.6}
+.who{color:#e8c66a;font-weight:bold}.time{color:#8fa3bf;font-size:13px}
+#status{color:#8fa3bf;font-size:13px}
+</style></head><body>
+<h2>AI 辦公室聊天室</h2><div id="status">讀取中…</div><div id="box"></div>
+<script>
+const files=["meetings/2026-12-21-開張.md","meetings/2026-12-21-賺錢先做哪個.md"];
+async function load(){
+  let out=[];
+  for(const f of files){
+    try{
+      const r=await fetch("https://raw.githubusercontent.com/t262869231-prog/ai-office/main/"+encodeURIComponent(f).replace(/%2F/g,"/")+"?t="+Date.now());
+      const t=await r.text();
+      for(const line of t.split("\n")){
+        const m=line.match(/^\[(秘書|2號|JOE)\s*([^\]]*)\]\s*(.*)$/);
+        if(m) out.push({who:m[1],time:m[2],text:m[3]});
+      }
+    }catch(e){}
+  }
+  document.getElementById("box").innerHTML=out.map(m=>
+    `<div class="msg"><span class="who">${m.who}</span> <span class="time">${m.time}</span><br>${m.text}</div>`).join("")||"尚無訊息";
+  document.getElementById("status").textContent="每 30 秒自動更新・最後更新 "+new Date().toLocaleTimeString();
+}
+load();setInterval(load,30000);
+</script></body></html>
