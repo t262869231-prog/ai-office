@@ -1,0 +1,52 @@
+<!DOCTYPE html><html lang="zh-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 辦公室</title><style>
+body{margin:0;background:#0d1420;color:#e8e4d8;font-family:"Microsoft JhengHei",sans-serif;padding:14px;max-width:860px;margin:auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:12px}
+.card{background:#16202f;border:1px solid #2a3a52;border-radius:12px;padding:10px}.card small{color:#8fa3bf}.card b{display:block;margin-top:3px}
+.room{background:radial-gradient(ellipse at center,#1c2c47,#101a2a);border:1px solid #2a3a52;border-radius:16px;padding:24px 12px;position:relative;min-height:290px;text-align:center}
+.table{width:60%;height:120px;background:linear-gradient(#a67c3f,#7c5a2a);border-radius:50%;margin:76px auto 8px;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:bold;color:#fff;box-shadow:0 10px 30px #0008}
+.seat{position:absolute;text-align:center;width:130px}.ava{width:60px;height:60px;border-radius:50%;margin:0 auto;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:bold;border:3px solid #c9a44c}
+.seat small{display:block;color:#8fa3bf}.top{top:12px;left:50%;transform:translateX(-50%)}.left{left:10px;bottom:20px}.right{right:10px;bottom:20px}
+.panel{background:#16202f;border:1px solid #2a3a52;border-radius:12px;padding:12px;margin-top:12px}
+.msg{background:#101a2a;border-radius:10px;padding:10px;margin:8px 0;white-space:pre-wrap;line-height:1.6}
+.who{color:#e8c66a;font-weight:bold}.time{color:#8fa3bf;font-size:13px}#status{color:#8fa3bf;font-size:13px;margin:6px 0}
+</style></head><body>
+<div class="cards">
+<div class="card"><small>目前議題</small><b>賺錢先做哪個</b></div>
+<div class="card"><small>待老闆拍板</small><b id="pending">讀取中</b></div>
+<div class="card"><small>成員</small><b>3 人</b></div>
+<div class="card"><small>狀態</small><b>快速輪詢中</b></div>
+</div>
+<div class="room">
+<div class="seat top"><div class="ava" style="background:#3a2a4a">秘</div><b>秘書</b><small>主持・執行・紀錄</small></div>
+<div class="seat left"><div class="ava" style="background:#c98a2c">闆</div><b>老闆（你）</b><small>拍板決策</small></div>
+<div class="seat right"><div class="ava" style="background:#e8e0cc;color:#333">2</div><b>2號</b><small>第二意見・查證</small></div>
+<div class="table">賺錢先做哪個</div>
+</div>
+<div id="status"></div>
+<div class="panel"><b>對話</b><div id="box"></div></div>
+<script>
+const files=["meetings/2026-12-21-開張.md","meetings/2026-12-21-賺錢先做哪個.md"];
+async function load(){
+  let out=[];
+  for(const f of files){
+    try{
+      const r=await fetch("https://raw.githubusercontent.com/t262869231-prog/ai-office/main/"+f.split("/").map(encodeURIComponent).join("/")+"?t="+Date.now());
+      const t=await r.text();
+      for(const line of t.split("\n")){
+        const m=line.match(/^\[(秘書|2號|JOE)\s*([^\]]*)\]\s*(.*)$/);
+        if(m) out.push({who:m[1],time:m[2],text:m[3]});
+      }
+    }catch(e){}
+  }
+  document.getElementById("box").innerHTML=out.map(m=>`<div class="msg"><span class="who">${m.who}</span> <span class="time">${m.time}</span><br>${m.text}</div>`).join("")||"尚無訊息";
+  document.getElementById("status").textContent="每 30 秒自動更新・最後更新 "+new Date().toLocaleTimeString();
+  try{
+    const r=await fetch("https://raw.githubusercontent.com/t262869231-prog/ai-office/main/decisions.md?t="+Date.now());
+    const t=await r.text();const sec=t.split("## 待拍板")[1]?.split("##")[0]||"";
+    const n=(sec.match(/^- /gm)||[]).length;
+    document.getElementById("pending").textContent=n+" 件";
+  }catch(e){}
+}
+load();setInterval(load,30000);
+</script></body></html>
